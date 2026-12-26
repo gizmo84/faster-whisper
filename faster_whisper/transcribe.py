@@ -701,13 +701,18 @@ class WhisperModel:
 
         tokenizer_file = os.path.join(model_path, "tokenizer.json")
         if tokenizer_bytes:
-            self.hf_tokenizer = tokenizers.Tokenizer.from_buffer(tokenizer_bytes)
+            if hasattr(tokenizer_bytes, "read"):
+                tokenizer_bytes = tokenizer_bytes.read()
+            if isinstance(tokenizer_bytes, bytes):
+                tokenizer_bytes = tokenizer_bytes.decode("utf-8")
+            tokenizer = tokenizers.Tokenizer.from_str(tokenizer_bytes)
         elif os.path.isfile(tokenizer_file):
-            self.hf_tokenizer = tokenizers.Tokenizer.from_file(tokenizer_file)
+            tokenizer = tokenizers.Tokenizer.from_file(tokenizer_file)
         else:
-            self.hf_tokenizer = tokenizers.Tokenizer.from_pretrained(
+            tokenizer = tokenizers.Tokenizer.from_pretrained(
                 "openai/whisper-tiny" + ("" if self.model.is_multilingual else ".en")
             )
+        self.hf_tokenizer = tokenizer.compile()
         self.feat_kwargs = self._get_feature_kwargs(model_path, preprocessor_bytes)
         self.feature_extractor = FeatureExtractor(**self.feat_kwargs)
         self.input_stride = 2

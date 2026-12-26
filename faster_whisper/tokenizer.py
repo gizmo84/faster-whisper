@@ -7,11 +7,11 @@ import tokenizers
 
 
 class Tokenizer:
-    """Simple wrapper around a tokenizers.Tokenizer."""
+    """Simple wrapper around a tokenizers.CompiledTokenizer."""
 
     def __init__(
         self,
-        tokenizer: tokenizers.Tokenizer,
+        tokenizer: tokenizers.CompiledTokenizer,
         multilingual: bool,
         task: Optional[str] = None,
         language: Optional[str] = None,

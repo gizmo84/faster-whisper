@@ -5,6 +5,7 @@ import os
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 
+import ctranslate2
 import numpy as np
 
 from faster_whisper.utils import get_assets_path
@@ -332,64 +333,5 @@ class SpeechTimestampsMap:
 @functools.lru_cache
 def get_vad_model():
     """Returns the VAD model instance."""
-    path = os.path.join(get_assets_path(), "silero_vad_v6.onnx")
-    return SileroVADModel(path)
-
-
-class SileroVADModel:
-    def __init__(self, path):
-        try:
-            import onnxruntime
-        except ImportError as e:
-            raise RuntimeError(
-                "Applying the VAD filter requires the onnxruntime package"
-            ) from e
-
-        opts = onnxruntime.SessionOptions()
-        opts.inter_op_num_threads = 1
-        opts.intra_op_num_threads = 1
-        opts.enable_cpu_mem_arena = False
-        opts.log_severity_level = 4
-
-        self.session = onnxruntime.InferenceSession(
-            path,
-            providers=["CPUExecutionProvider"],
-            sess_options=opts,
-        )
-
-    def __call__(
-        self, audio: np.ndarray, num_samples: int = 512, context_size_samples: int = 64
-    ):
-        assert audio.ndim == 1, "Input should be a 1D array"
-        assert (
-            audio.shape[0] % num_samples == 0
-        ), "Input size should be a multiple of num_samples"
-
-        h = np.zeros((1, 1, 128), dtype="float32")
-        c = np.zeros((1, 1, 128), dtype="float32")
-        context = np.zeros(
-            (1, context_size_samples),
-            dtype="float32",
-        )
-
-        batched_audio = audio.reshape(-1, num_samples)
-        context = batched_audio[..., -context_size_samples:]
-        context[-1] = 0
-        context = np.roll(context, 1, 0)
-        batched_audio = np.concatenate([context, batched_audio], 1)
-
-        batched_audio = batched_audio.reshape(-1, num_samples + context_size_samples)
-
-        encoder_batch_size = 10000
-        num_segments = batched_audio.shape[0]
-        outputs = []
-        for i in range(0, num_segments, encoder_batch_size):
-            output, h, c = self.session.run(
-                None,
-                {"input": batched_audio[i : i + encoder_batch_size], "h": h, "c": c},
-            )
-            outputs.append(output)
-
-        out = np.concatenate(outputs, axis=0)
-
-        return out
+    path = os.path.join(get_assets_path(), "silero_vad_v6")
+    return ctranslate2.models.SileroVAD(path)

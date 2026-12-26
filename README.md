@@ -56,7 +56,7 @@ For reference, here's the time and memory usage that are required to transcribe 
 
 ## Requirements
 
-* Python 3.9 or greater
+* Python 3.11 or greater
 
 Unlike openai-whisper, FFmpeg does **not** need to be installed on the system. The audio is decoded with the Python library [PyAV](https://github.com/PyAV-Org/PyAV) which bundles the FFmpeg libraries in its package.
 
@@ -67,7 +67,7 @@ GPU execution requires the following NVIDIA libraries to be installed:
 * [cuBLAS for CUDA 12](https://developer.nvidia.com/cublas)
 * [cuDNN 9 for CUDA 12](https://developer.nvidia.com/cudnn)
 
-**Note**: The latest versions of `ctranslate2` only support CUDA 12 and cuDNN 9. For CUDA 11 and cuDNN 8, the current workaround is downgrading to the `3.24.0` version of `ctranslate2`, for CUDA 12 and cuDNN 8, downgrade to the `4.4.0` version of `ctranslate2`, (This can be done with `pip install --force-reinstall ctranslate2==4.4.0` or specifying the version in a `requirements.txt`).
+Faster-whisper requires CTranslate2 4.9.5 or later in the 4.x series for native Silero VAD support. Older versions of CTranslate2 for CUDA 11 or cuDNN 8 are incompatible with this release.
 
 There are multiple ways to install the NVIDIA libraries mentioned above. The recommended way is described in the official NVIDIA documentation, but we also suggest other installation methods below. 
 
@@ -200,7 +200,7 @@ for segment in segments:
 
 ### VAD filter
 
-The library integrates the [Silero VAD](https://github.com/snakers4/silero-vad) model to filter out parts of the audio without speech:
+CTranslate2 runs the bundled [Silero VAD](https://github.com/snakers4/silero-vad) v6 model on the CPU to filter out parts of the audio without speech:
 
 ```python
 segments, _ = model.transcribe("audio.mp3", vad_filter=True)
